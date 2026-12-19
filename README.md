@@ -2,26 +2,28 @@
 
 A scheduled agent that reads the AI/developer ecosystem every morning and
 publishes a small, deduplicated, **bilingual (EN/KO)** briefing as static JSON.
-It runs unattended on a VPS, costs a couple of dollars a day (real tokens/cost
-are tracked per run in `cycle.json`), and its output is rendered
+It runs unattended on a VPS on a flat ChatGPT plan via the Codex CLI (~400k
+tokens a run, tracked per run in `cycle.json`), and its output is rendered
 by the live `/lab` page on [sungjukim.com](https://sungjukim.com/lab).
 
 This repo is the **agent operations** side: the prompt, the runner, validation,
-and the systemd units. The UI lives in the portfolio site and consumes the JSON
+and the deploy/monitoring setup. The UI lives in the portfolio site and consumes the JSON
 over a fixed schema — the two are decoupled by contract.
 
 ## How it works
 
 ```
-07:00 KST (systemd timer)
+07:00 KST (cron, 22:00 UTC)
   └─ run.sh
        ├─ git pull --ff-only            self-update from this repo
        ├─ codex exec < prompt.md        collect → filter → in-run dedup → write out/items.json + out/cycle.json
+       ├─ age/tag filter                drop items older than 3 days or with no tags
        ├─ vec.js dedup out/items.json   cross-RUN dedup: drop items matching the last ~14d (Cohere + sqlite-vec)
        ├─ validate.js out/items.json    schema + canonical tags + count check
        ├─ merge real token usage        from the codex event stream → cycle.json
        ├─ atomic publish                → /var/www/poa/{items.json,cycle.json,archive/}
        │                                  served by Caddy at https://sungjukim.com/data/
+       ├─ rss.js + cycle-history.json   RSS mirror (feed.xml) and the rolling 60-day usage history
        └─ vec.js embed out/items.json   embed the published items into the store for tomorrow
 ```
 
@@ -73,8 +75,11 @@ precision so genuine follow-up news isn't suppressed).
 | `vec.js` | Vector store CLI: `dedup` / `embed` / `reindex` / `eval` (Cohere + sqlite-vec). |
 | `validate.js` | Standalone schema/tag/count validator (exit non-zero on any problem). |
 | `sample-items.json` | Example feed (schema v2) for local UI development. Not live data. |
-| `eval/` | Labeled pairs + `vec.js eval` for tuning the dedup threshold. |
-| `deploy/` | systemd `service` + `timer` and the VPS install guide. |
+| `rss.js` | Renders the published feed as RSS (`/data/feed.xml`). |
+| `eval/` | Labeled pairs + `vec.js eval` for tuning the dedup threshold; `smoke.sh` (`npm run smoke`) runs `run.sh` against a fake `codex`. |
+| `deploy/` | VPS install guide (cron) and the alternative systemd `service` + `timer`. |
+| `.github/workflows/feed-freshness.yml` | External check every 6h that the live feed is fresh and non-empty (emails on failure). |
+| `docs/monitoring-plan.md` | Staged monitoring plan. |
 
 ## Schema (v2)
 

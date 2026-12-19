@@ -126,20 +126,26 @@ fi
 #     coverage, but older stories still slip through — this makes the limit
 #     mechanical. Mutates out/items.json (removals only, keeps source_count
 #     consistent). Soft-fails so it can never block an otherwise good run.
+#     Also drops items with no tags: validate.js rejects the WHOLE feed for one
+#     untagged card, which cost the 2026-12-11 KST edition — lose the card, not the day.
 node -e '
   const fs = require("fs");
   const days = Number(process.env.POA_MAX_AGE_DAYS || 3);
   const cutoff = Date.now() - days * 86400e3;
   const d = JSON.parse(fs.readFileSync("out/items.json", "utf8"));
-  const keep = [], dropped = [];
+  const keep = [], dropped = [], untagged = [];
   for (const it of d.items || []) {
+    if (!Array.isArray(it.tags) || it.tags.length === 0) { untagged.push(it); continue; }
     const t = Date.parse(it.published_at);
     (Number.isNaN(t) || t >= cutoff ? keep : dropped).push(it); // unparseable dates are validate.js\x27s job
   }
-  if (dropped.length) {
+  if (untagged.length) console.log(`[tags] dropped ${untagged.length} untagged item(s): ` + untagged.map(i => i.id).join(", "));
+  if (dropped.length || untagged.length) {
     d.items = keep;
     d.source_count = keep.length;
     fs.writeFileSync("out/items.json", JSON.stringify(d, null, 2) + "\n");
+  }
+  if (dropped.length) {
     console.log(`[age] dropped ${dropped.length} item(s) older than ${days}d: ` + dropped.map(i => i.id).join(", "));
   } else {
     console.log(`[age] all ${keep.length} item(s) within ${days}d`);

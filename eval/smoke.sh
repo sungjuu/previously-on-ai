@@ -44,6 +44,8 @@ node -e '
     ...it, id: today + "-smoke-item-" + i,
     published_at: new Date(Date.now() - 3600e3).toISOString(),
   }));
+  // One untagged card — run.sh must drop it instead of failing validation for the day.
+  d.items.push({ ...d.items[0], id: today + "-smoke-untagged", tags: [] });
   d.source_count = d.items.length;
   fs.mkdirSync("out", { recursive: true });
   fs.writeFileSync("out/items.json", JSON.stringify(d, null, 2) + "\n");
@@ -63,6 +65,8 @@ export POA_MODEL=claude-sonnet-4-6
 
 "$REPO/run.sh" > "$TMP/ok.log" 2>&1 || fail "good run exited non-zero: $(cat "$TMP/ok.log")"
 grep -q "default model" "$TMP/ok.log" || fail "stale claude-* POA_MODEL was not ignored"
+grep -q "smoke-untagged" "$TMP/ok.log" || fail "untagged item was not dropped"
+! grep -q "smoke-untagged" "$TMP/pub/items.json" || fail "untagged item was published"
 
 # cached_input_tokens is a SUBSET of input_tokens — adding it would double-count.
 CYCLE="$TMP/pub/cycle.json" node -e '

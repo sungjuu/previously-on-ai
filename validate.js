@@ -6,7 +6,7 @@ const fs = require("fs");
 const KW = ["LLM Agents", "Python", "OpenAI", "Claude", "LangChain", "Vector DB", "MLOps", "Data Engineering", "Kubernetes", "Open Source"];
 const FIELDS = ["id", "title_en", "title_ko", "summary_en", "summary_ko", "why_en", "why_ko", "who_en", "who_ko", "try_en", "try_ko", "source", "source_url", "published_at", "category", "score", "relevance_score", "tags"];
 const CATEGORIES = ["model_release", "api", "research", "framework", "other"];
-const MAX_ITEMS = 20; // prompt targets 12–15; anything above this smells like a runaway run
+const MAX_ITEMS = 20; // prompt targets 8–10; anything above this smells like a runaway run
 
 const path = process.argv[2];
 if (!path) { console.error("usage: validate.js <items.json>"); process.exit(2); }

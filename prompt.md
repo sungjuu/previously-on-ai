@@ -62,7 +62,7 @@ Each item:
 - `category`: `model_release` | `api` | `research` | `framework` | `other`
 - `score`: integer 0–100 weighing relevance, practical impact, novelty, source reliability, actionability
 - `relevance_score`: score/100
-- `tags`: subset of EXACTLY these canonical keywords (the site filters on them): "LLM Agents", "Python", "OpenAI", "Claude", "LangChain", "Vector DB", "MLOps", "Data Engineering", "Kubernetes", "Open Source"
+- `tags`: NON-EMPTY subset of EXACTLY these canonical keywords (the site filters on them): "LLM Agents", "Python", "OpenAI", "Claude", "LangChain", "Vector DB", "MLOps", "Data Engineering", "Kubernetes", "Open Source". Every item needs at least one — an item with `"tags": []` is deleted downstream. If no keyword is an exact match, use the closest one that honestly applies.
 
 ## Bilingual fields — English and Korean
 
@@ -115,4 +115,4 @@ Write a JSON object with the counts you actually observed this run:
 Do not invent token or cost numbers — the wrapper script adds those from the CLI usage report.
 
 ## Finish
-Write VALID JSON to both files (the site does JSON.parse on items.json). Then read items.json back and confirm it parses, every item has all required fields, and only canonical tags are used. Print a one-line summary: how many items published + the top 3 headlines.
+Write VALID JSON to both files (the site does JSON.parse on items.json). Then read items.json back and confirm it parses, every item has all required fields, and every item has at least one tag, all of them canonical. Print a one-line summary: how many items published + the top 3 headlines.

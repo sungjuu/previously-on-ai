@@ -169,7 +169,7 @@ Thereafter each run does an incremental `rclone copy` (never deletes remote-side
   site: validation must pass before anything is published.)
 - `git pull` updates code only, not deps — re-run `npm install --omit=dev` after a
   push that changes `package.json`.
-- Cost: one `codex exec` run per day, ~600k tokens against the ChatGPT plan's
+- Cost: one `codex exec` run per day, ~400k tokens (median; 230k–900k) against the ChatGPT plan's
   quota (no per-run charge). Pin a cheaper model with `POA_MODEL` if it bites.
 - Caddy route that exposes this dir lives in the portfolio repo
   (`deploy/Caddyfile`, the `handle /data/*` block on the apex).
