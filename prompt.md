@@ -30,7 +30,7 @@ From each source consider roughly the top ~10–12 recent candidates (lean towar
 - A fetch that fails or hangs is not worth retrying more than once — drop that candidate and move on. Never let one dead source stall the run.
 - Use the `web_search` tool only to FIND a url you don't have (e.g. a feed that moved), not to read a page you can fetch directly.
 
-**PASS 2 — select, then deep-read only survivors.** From the pooled candidates, drop off-topic ones (see "What to include") and merge same-event duplicates, leaving a shortlist of ~8–10 stories. ONLY THEN fetch the full article/source for each shortlisted story to write its card. Do NOT fetch full pages for candidates you already rejected. If a fetched page is too large, grep/read the relevant part in chunks rather than loading it whole.
+**PASS 2 — select, then deep-read only survivors.** From the pooled candidates, drop off-topic ones (see "What to include"), drop stories the feed already ran (see "Deduplicate"), and merge same-event duplicates, leaving a shortlist of ~8–10 stories. ONLY THEN fetch the full article/source for each shortlisted story to write its card. Do NOT fetch full pages for candidates you already rejected. If a fetched page is too large, grep/read the relevant part in chunks rather than loading it whole.
 
 **Hard budget: at most 10 full-article reads per run, each capped at 12k chars as above.** Leanness comes from not deep-reading rejects — NOT from skimping on a card you publish. Every published card must still be written from its read (capped) source with facts, dates, and numbers verified (see "Quantity & honesty").
 
@@ -42,7 +42,7 @@ High-signal, PRACTICAL updates for builders across: LLM products & APIs (OpenAI,
 ## Deduplicate (important)
 Judge items by SEMANTIC similarity. If multiple sources cover the same underlying event, MERGE them into ONE card — keep the single most authoritative source_url and optionally mention the others in the summary. Never publish two cards for the same story.
 
-You only need to dedup WITHIN this run's stories — a downstream step (`vec.js`) handles cross-DAY dedup against the last ~2 weeks of already-published items, which you can't see. So don't try to guess what ran before; just collect today's best stories and merge same-event duplicates among them.
+**Already published.** Before shortlisting, run `cat ./recent-titles.txt` — one line per card the feed ran in the last ~2 weeks (`feed date | title | source url`). Drop any candidate that is the SAME event as a line there (same URL, or the same release/announcement reported by another source), and fill its slot with the next-best candidate instead. A downstream step (`vec.js`) deletes such repeats anyway, so deep-reading one burns an article read and leaves the feed short. A genuine follow-up is NOT a repeat: a new version, new numbers, or a new development on a topic already covered is fine to publish. If the file is empty or missing, skip this check.
 
 ## Quantity & honesty
 Aim for 8–10 items on a normal day. On a genuinely quiet day, publish fewer (even 3–5) rather than padding — the site shows a graceful empty state, so prefer quality. Only include items you actually verified from fetched content; never invent headlines, dates, or numbers. Hedge any unverified claim in the summary.
@@ -105,7 +105,7 @@ English tone: unchanged — sharp developer briefing, clear, concise, slightly w
 
 ## Cycle log (./out/cycle.json)
 Write a JSON object with the counts you actually observed this run:
-- `prompt_version`: "v2"
+- `prompt_version`: "v3"
 - `raw_seen`: integer — distinct candidate stories you encountered across sources before filtering
 - `after_keyword_filter`: integer — candidates left after dropping off-topic ones
 - `after_dedup`: integer — distinct stories left after semantic dedup

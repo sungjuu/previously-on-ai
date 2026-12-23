@@ -63,7 +63,17 @@ export POA_SKIP_PULL=1 POA_PUBLISH_DIR="$TMP/pub" POA_STATE_DIR="$TMP/state"
 # A stale claude-* pin must be ignored, not passed to codex as an unknown model.
 export POA_MODEL=claude-sonnet-4-6
 
+# Seed yesterday's and today's (KST) archive: the already-published list handed to
+# the agent must carry yesterday's title and skip today's (same-day re-run).
+mkdir -p "$TMP/pub/archive"
+for d in "$(TZ=Asia/Seoul date -v-1d +%F 2>/dev/null || TZ=Asia/Seoul date -d yesterday +%F)" "$(TZ=Asia/Seoul date +%F)"; do
+  echo "{\"items\":[{\"title_en\":\"seeded $d\",\"source_url\":\"https://example.com/$d\"}]}" > "$TMP/pub/archive/$d.json"
+done
+YDAY="$(ls "$TMP/pub/archive" | head -1)"; YDAY="${YDAY%.json}"
+
 "$REPO/run.sh" > "$TMP/ok.log" 2>&1 || fail "good run exited non-zero: $(cat "$TMP/ok.log")"
+[ "$(cat "$REPO/recent-titles.txt")" = "$YDAY | seeded $YDAY | https://example.com/$YDAY" ] \
+  || fail "recent-titles.txt should list yesterday's archive only: $(cat "$REPO/recent-titles.txt")"
 grep -q "default model" "$TMP/ok.log" || fail "stale claude-* POA_MODEL was not ignored"
 grep -q "smoke-untagged" "$TMP/ok.log" || fail "untagged item was not dropped"
 ! grep -q "smoke-untagged" "$TMP/pub/items.json" || fail "untagged item was published"

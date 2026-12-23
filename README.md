@@ -16,6 +16,7 @@ over a fixed schema — the two are decoupled by contract.
 07:00 KST (cron, 22:00 UTC)
   └─ run.sh
        ├─ git pull --ff-only            self-update from this repo
+       ├─ recent-titles.txt             last ~14d of published titles, so the agent skips repeats before reading them
        ├─ codex exec < prompt.md        collect → filter → in-run dedup → write out/items.json + out/cycle.json
        ├─ age/tag filter                drop items older than 3 days or with no tags
        ├─ vec.js dedup out/items.json   cross-RUN dedup: drop items matching the last ~14d (Cohere + sqlite-vec)

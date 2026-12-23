@@ -86,6 +86,31 @@ fi
 # 2. clean run dir
 rm -rf out && mkdir -p out
 
+# 2b. list what the feed already ran (title + url, last POA_DEDUP_DAYS of the
+#     archive) so the agent can reject repeats BEFORE deep-reading them. Without
+#     it the agent spends 2–5 of its 10 article reads a day on stories vec.js
+#     then drops, and the feed lands at ~6 items instead of 8–10. vec.js stays the
+#     real cross-run guard; this only saves the wasted reads. Lives outside ./out
+#     (the agent may recreate it). Today's own archive is excluded so a same-day
+#     re-run doesn't reject its own stories. Soft-fails to an empty list.
+PUBLISH_DIR="$PUBLISH_DIR" node -e '
+  const fs = require("fs");
+  const dir = process.env.PUBLISH_DIR + "/archive";
+  const days = Number(process.env.POA_DEDUP_DAYS || 14);
+  const kst = (ms) => new Date(ms + 9 * 3600e3).toISOString().slice(0, 10);
+  const today = kst(Date.now()), from = kst(Date.now() - days * 86400e3);
+  const lines = [];
+  for (const f of fs.readdirSync(dir).sort()) {
+    const date = f.slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}\.json$/.test(f) || date < from || date >= today) continue;
+    for (const it of JSON.parse(fs.readFileSync(dir + "/" + f, "utf8")).items || []) {
+      lines.push(`${date} | ${it.title_en} | ${it.source_url}`);
+    }
+  }
+  fs.writeFileSync("recent-titles.txt", lines.join("\n") + "\n");
+  console.log(`[recent] ${lines.length} already-published title(s) from the last ${days}d`);
+' || { : > recent-titles.txt; log "recent: no archive list this run — agent dedups in-run only"; }
+
 # 3. run the generator headless; capture the JSONL event stream for token usage.
 #    The sandbox is bypassed because codex's Linux sandbox is bubblewrap, and
 #    Ubuntu 24.04 ships kernel.apparmor_restrict_unprivileged_userns=1, so the
