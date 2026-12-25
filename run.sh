@@ -73,8 +73,14 @@ fi
 # its run, which would unlink a file we'd placed inside it. Keep it in /tmp.
 CLIRUN="$(mktemp "${TMPDIR:-/tmp}/poa-clirun.XXXXXX")"
 # On any non-zero exit, alert via the healthcheck /fail endpoint (if configured)
-# so silent failures surface; always clean up the usage report.
-on_exit() { local code=$?; rm -f "$CLIRUN"; [ "$code" -ne 0 ] && ping_hc /fail; return 0; }
+# so silent failures surface. The event stream is kept as out/codex-events.jsonl
+# until the next run wipes ./out — the only record of what the agent actually
+# ran and read (which fetches made a run expensive, whether it skipped a step).
+on_exit() {
+  local code=$?
+  mv -f "$CLIRUN" out/codex-events.jsonl 2>/dev/null || rm -f "$CLIRUN"
+  [ "$code" -ne 0 ] && ping_hc /fail; return 0
+}
 trap on_exit EXIT
 
 # 1. self-update from the public repo (a push auto-updates the next run)

@@ -91,6 +91,7 @@ FAKE_CODEX_FAIL=1 "$REPO/run.sh" > "$TMP/bad.log" 2>&1 && fail "dead agent shoul
 [ "$BEFORE" = "$(shasum "$TMP/pub/items.json")" ] || fail "failed run clobbered the published feed"
 grep -q "codex run failed" "$TMP/bad.log" || fail "failure not logged (stderr is being swallowed)"
 grep -q "401 Unauthorized" "$TMP/bad.log" || fail "agent's own error not surfaced in the log"
+grep -q "401 Unauthorized" "$REPO/out/codex-events.jsonl" || fail "last run's event stream was not kept"
 
 FAKE_CODEX_EMPTY=1 "$REPO/run.sh" > "$TMP/empty.log" 2>&1 && fail "empty run should exit non-zero"
 [ "$BEFORE" = "$(shasum "$TMP/pub/items.json")" ] || fail "empty run clobbered the published feed"
